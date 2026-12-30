@@ -17,7 +17,7 @@
 - مدیریت کامل محتوا با CRUD برای: محصولات، دسته‌بندی‌ها، مزیت‌های خرید، مقالات وبلاگ و لینک‌های سایت (منوی هدر، منوی موبایل، فوتر)
 - مدیریت سفارش‌ها با فیلتر وضعیت، تغییر وضعیت و حذف
 - تنظیمات سایت در گروه‌های اطلاعات فروشگاه، هیرو، دسته‌بندی‌ها، درباره ما، محصولات تخفیف‌دار، تماس، وبلاگ، فوتر و خبرنامه، فروش و ارسال
-- آپلود عکس با انتخابگر عکس‌های آماده (در Vercel آپلودها در `/tmp/uploads` ذخیره می‌شوند)
+- آپلود عکس با انتخابگر عکس‌های آماده (در حالت دمو روی Vercel، آپلودها فقط موقت در `/tmp/uploads` ذخیره می‌شوند)
 - تبدیل خودکار ارقام فارسی/عربی (`en_num`) در قیمت‌ها، امتیاز و شماره تماس‌ها
 
 ## اجرای محلی
@@ -50,16 +50,20 @@ php artisan test
 
 تست‌ها شامل بارگذاری صفحه اصلی، صفحات داخلی، جست‌وجو و مرتب‌سازی، دسته‌بندی، محصول، وبلاگ، خبرنامه، سبد خرید، ثبت سفارش، ارسال رایگان، پیگیری سفارش، ورود و CRUD ادمین، امتیاز محصول و رد کردن رمز ضعیف ادمین است.
 
-## اجرای دمو روی Vercel (SQLite موقت روی `/tmp`)
+## اجرا روی Vercel (بدون دیتابیس)
 
-- `vercel.json` با `"framework": null`، `buildCommand` و `installCommand` خالی و تابع `api/index.php` روی ران‌تایم `vercel-php@0.9.0`؛ مسیر `/(.*)` به `/api/index.php`
-- `api/index.php` و `App\Support\VercelRuntime`: سرو فایل‌های استاتیک `public/` با MIME درست، مسدود کردن فایل‌های PHP و مخفی، انتقال کش/ویوها/لاگ به `/tmp`، نشست `cookie` و کش `file`
-- `App\Support\VercelDemoDatabase` و میدل‌ور `EnsureDemoDatabaseReady`: ساخت یک‌باره‌ی `/tmp/database.sqlite` با قفل `flock`، اجرای Migration و Seed به‌صورت idempotent (بدون تکرار در هر درخواست)
-- آپلود تصاویر در Vercel فقط در حافظه‌ی موقت `/tmp/uploads` ذخیره می‌شود و دائمی نیست
-- `bootstrap/app.php`: پروکسی‌های ورسل و ریدایرکت مهمان به `admin.login`؛ `AppServiceProvider`: اجبار `https` پشت پروکسی
+پروژه برای دیپلوی روی Vercel آماده است و به هیچ دیتابیس یا متغیر محیطی نیاز ندارد:
 
-متغیرهای محیطی Vercel: `APP_NAME=شهدین`، `APP_ENV=production`، `APP_DEBUG=false`، `APP_LOCALE=fa`، `APP_URL`، `APP_KEY`، `ADMIN_EMAIL`، `ADMIN_PASSWORD` (حداقل ۱۲ کاراکتر و قوی).
-در داشبورد Vercel: Framework Preset = Other، Build Command و Install Command خالی، Node.js 22.x.
+- `vercel.json` با `"framework": null`، `buildCommand` و `installCommand` خالی و تابع `api/index.php` روی ران‌تایم `vercel-php@0.9.0`؛ همه‌ی مسیرها به `/api/index.php` می‌روند.
+- `api/index.php` و `App\Support\VercelRuntime`: سرو فایل‌های استاتیک `public/` با MIME درست، مسدود کردن فایل‌های PHP و مخفی، انتقال کش/ویوهای کامپایل‌شده/لاگ به `/tmp`، نشست `cookie` و کش `array`.
+- `App\Support\DemoSandbox` و میدل‌ور `EnsureDemoDatabaseReady`: در هر درخواست، داده‌های اولیه از `database/demo-seed.sql` در یک SQLite درون‌حافظه‌ای بارگذاری می‌شود؛ هیچ فایل یا سرور دیتابیسی ساخته نمی‌شود.
+- **ورود نمایشی:** در صفحه‌ی `/admin/login` کادر «ورود نمایشی» با ایمیل `demo@shahdin.ir` و رمز `Demo@1405` و دکمه‌ی «ورود سریع با حساب دمو» نمایش داده می‌شود.
+- **تغییرات هر بازدیدکننده:** هر تغییری که در پنل بدهید (محتوا، تنظیمات، سفارش، پیام و…) فقط در کوکی مرورگر خودتان (`demo_state`، فشرده و چندتکه) ذخیره می‌شود و برای دیگران دیده نمی‌شود. با پاک‌کردن کوکی‌های سایت، همه‌چیز به حالت اولیه برمی‌گردد.
+- آپلود تصویر در پنل روی Vercel فقط به‌صورت موقت در `/tmp/uploads` ذخیره می‌شود و دائمی نیست.
+- اجرای محلی حالت دمو: `DEMO_SANDBOX=true php artisan serve` (در حالت عادی، پروژه از `database/database.sqlite` استفاده می‌کند).
+- بعد از تغییر Migrationها یا `SiteContentSeeder`، فایل داده‌ی دمو را با `php artisan demo:build-seed` دوباره بسازید.
+
+در داشبورد Vercel: Framework Preset = Other، Build Command و Install Command خالی، Node.js 22.x. به Environment Variable نیازی نیست.
 
 ## ساختار مهم
 
